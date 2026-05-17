@@ -38,6 +38,15 @@ export const TOPIC_METER = `${TOPIC_PREFIX}/meter`;
 /** Block explorer base URL for linking settlement transactions. Empty = no link. */
 export const EXPLORER_URL: string = import.meta.env.VITE_EXPLORER_URL ?? '';
 
+/**
+ * Block to start scanning for past ChannelClosed events from. Set this near the
+ * channel's deploy block so the historical-event query stays in a small range
+ * (some RPCs reject very large getLogs spans). Unset = scan from genesis.
+ */
+export const DEPLOY_BLOCK: bigint | undefined = import.meta.env.VITE_DEPLOY_BLOCK
+  ? BigInt(import.meta.env.VITE_DEPLOY_BLOCK)
+  : undefined;
+
 /** USDC has 6 decimals — used to format on-chain integers as human amounts. */
 export const USDC_DECIMALS = 6;
 

@@ -65,6 +65,33 @@ export async function readChannelState(): Promise<ChannelState> {
 }
 
 /**
+ * Fetches past ChannelClosed events so an already-settled channel still shows
+ * its settlement history on load. `watchContractEvent` only sees *new* events,
+ * so without this a channel closed before the dashboard opened looks empty.
+ *
+ * @param fromBlock optional starting block; defaults to the full range.
+ */
+export async function fetchPastSettlements(
+  fromBlock?: bigint,
+): Promise<SettlementEvent[]> {
+  if (!CHANNEL_ADDRESS) return [];
+  const logs = await publicClient.getContractEvents({
+    address: CHANNEL_ADDRESS,
+    abi: CHANNEL_ABI,
+    eventName: 'ChannelClosed',
+    fromBlock: fromBlock ?? 'earliest',
+    toBlock: 'latest',
+  });
+  return logs.map((log) => ({
+    cumulativeAmount: log.args.cumulativeAmount ?? 0n,
+    refund: log.args.refund ?? 0n,
+    txHash: log.transactionHash ?? '',
+    blockNumber: log.blockNumber ?? 0n,
+    observedAt: Date.now(),
+  }));
+}
+
+/**
  * Subscribes to ChannelClosed events. Returns an unwatch function.
  * @param onSettlement called once per ChannelClosed log
  */

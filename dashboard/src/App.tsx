@@ -13,12 +13,13 @@ import { ChannelStatus } from './components/ChannelStatus';
 import { SettlementFeed } from './components/SettlementFeed';
 import { connectMqtt, type MeterState, type UsageTick } from './lib/mqtt';
 import {
+  fetchPastSettlements,
   readChannelState,
   watchSettlements,
   type ChannelState,
   type SettlementEvent,
 } from './lib/chain';
-import { CHANNEL_ADDRESS } from './config';
+import { CHANNEL_ADDRESS, DEPLOY_BLOCK } from './config';
 import './App.css';
 
 /** Sliding-window size for the usage chart. */
@@ -82,10 +83,25 @@ export default function App() {
     refresh();
     const poll = setInterval(refresh, 5000);
 
-    const unwatch = watchSettlements((event) => {
+    // Merge a settlement into state, newest first, de-duplicated by tx hash.
+    const addSettlement = (event: SettlementEvent) => {
       setSettlements((prev) =>
-        prev.some((e) => e.txHash === event.txHash) ? prev : [event, ...prev],
+        prev.some((e) => e.txHash === event.txHash)
+          ? prev
+          : [event, ...prev].sort((a, b) =>
+              Number(b.blockNumber - a.blockNumber),
+            ),
       );
+    };
+
+    // Backfill past ChannelClosed events so an already-settled channel still
+    // shows its history on load — watchContractEvent only sees new events.
+    fetchPastSettlements(DEPLOY_BLOCK)
+      .then((past) => past.forEach(addSettlement))
+      .catch((err) => console.warn('[settlements] backfill failed:', err));
+
+    const unwatch = watchSettlements((event) => {
+      addSettlement(event);
       // A settlement closes the channel — refresh state promptly.
       refresh();
     });
