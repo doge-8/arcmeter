@@ -82,6 +82,66 @@ guarantee. ArcMeter applies that same engineering standard to on-chain
 settlement — the Provider Agent even reports per-settlement finality latency, so
 the determinism is visible, not assumed.
 
+## Use Cases
+
+ArcMeter models any setting where one machine consumes a metered resource from
+another and should settle continuously, without a human or a monthly invoice:
+
+- **Microgrid energy** — a factory robot or production cell drawing power from
+  an on-site microgrid, paying per kWh as it works.
+- **Edge compute & bandwidth** — a machine renting inference cycles or network
+  capacity from an edge node, billed by the unit consumed.
+- **Equipment-as-a-service** — a tool or vehicle paying its operator per minute
+  of runtime or per cycle.
+
+The common shape: continuous metered draw, tiny per-unit cost, two machines,
+no human in the loop. The simulated device here stands in for the meter on any
+of these.
+
+## Trust Model — what ArcMeter does and does not protect
+
+A payment system is only as honest as its boundaries are clear. ArcMeter
+secures the **settlement layer**, not the **metering layer** — and that
+distinction is deliberate.
+
+**What the payment channel guarantees:**
+
+- A voucher cannot be **forged** — `close()` recovers the signer via ECDSA and
+  rejects anything not signed by the consumer.
+- A voucher cannot be **replayed** on another channel — it commits to this
+  exact contract address.
+- The settlement amount cannot be **inflated** beyond the escrowed deposit, and
+  the channel cannot be **drained twice**.
+- The provider cannot **strand** the consumer's funds — after `expiry` the
+  consumer calls `reclaim()` and recovers the full deposit.
+
+**What it does _not_ verify — the metering boundary:**
+
+ArcMeter trusts the telemetry the device reports. If the device under-reports
+its usage, the consumer simply signs vouchers for less and underpays. This is
+*garbage-in, garbage-out*: the channel faithfully settles whatever the meter
+claims, but it does not attest that the meter told the truth.
+
+Note the asymmetry: the **provider cannot cheat** (it cannot forge the
+consumer's signature), and a consumer over-reporting only pays *more*. The one
+real exposure is a consumer **under-reporting** its own usage — which is the
+classic weakness of any metering system, on-chain or not (tampered utility
+meters are a real-world example).
+
+Closing that gap means making the data source itself trustworthy — out of scope
+for Phase 1/2 by design, and the motivation for Phase 3:
+
+- **Trusted metering hardware** — a secure metering chip signs readings with a
+  hardware key the device host cannot access.
+- **Dual-signed vouchers** — require the provider to co-sign, so it must
+  independently agree on the measured usage.
+- **Real industrial protocols** — replacing the simulated device with a Modbus
+  TCP / OPC-UA source (see Roadmap).
+
+Being explicit about this boundary is the point: ArcMeter solves on-chain
+settlement honestly, rather than pretending one contract secures the whole
+stack.
+
 ## Run Locally
 
 Prerequisites: [Foundry](https://book.getfoundry.sh/getting-started/installation)
