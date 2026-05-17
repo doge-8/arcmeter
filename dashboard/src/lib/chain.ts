@@ -64,31 +64,65 @@ export async function readChannelState(): Promise<ChannelState> {
   return { deposit, closed, consumer, provider };
 }
 
+// Arc Testnet's RPC caps eth_getLogs at a 10,000-block range per call, so the
+// scan is done in windows below that limit.
+const LOG_WINDOW = 9000n;
+
+// A channel closes exactly once, within minutes of deployment. So the
+// historical scan only needs to cover the channel's lifetime — NOT the whole
+// chain. Scanning `deployBlock -> head` on a long-lived testnet would be
+// hundreds of getLogs calls and the RPC rate-limits long before it finishes,
+// leaving the settlement feed empty. Cap the scan to a fixed window past
+// `fromBlock` instead — a constant, small number of calls regardless of how
+// far the chain head has advanced.
+const MAX_SCAN_BLOCKS = 120000n;
+
 /**
  * Fetches past ChannelClosed events so an already-settled channel still shows
  * its settlement history on load. `watchContractEvent` only sees *new* events,
  * so without this a channel closed before the dashboard opened looks empty.
  *
- * @param fromBlock optional starting block; defaults to the full range.
+ * Scans in <=9000-block windows from `fromBlock`, but only across a bounded
+ * `MAX_SCAN_BLOCKS` span (capped at the chain head) — the channel's whole life
+ * fits well within that, and it keeps the scan to a fixed handful of calls.
+ *
+ * @param fromBlock starting block; pass the channel's deploy block.
  */
 export async function fetchPastSettlements(
-  fromBlock?: bigint,
+  fromBlock = 0n,
 ): Promise<SettlementEvent[]> {
   if (!CHANNEL_ADDRESS) return [];
-  const logs = await publicClient.getContractEvents({
-    address: CHANNEL_ADDRESS,
-    abi: CHANNEL_ABI,
-    eventName: 'ChannelClosed',
-    fromBlock: fromBlock ?? 'earliest',
-    toBlock: 'latest',
-  });
-  return logs.map((log) => ({
-    cumulativeAmount: log.args.cumulativeAmount ?? 0n,
-    refund: log.args.refund ?? 0n,
-    txHash: log.transactionHash ?? '',
-    blockNumber: log.blockNumber ?? 0n,
-    observedAt: Date.now(),
-  }));
+
+  const head = await publicClient.getBlockNumber();
+  const scanEnd = fromBlock + MAX_SCAN_BLOCKS < head ? fromBlock + MAX_SCAN_BLOCKS : head;
+  const settlements: SettlementEvent[] = [];
+
+  for (let start = fromBlock; start <= scanEnd; start += LOG_WINDOW + 1n) {
+    const end = start + LOG_WINDOW < scanEnd ? start + LOG_WINDOW : scanEnd;
+    let logs;
+    try {
+      logs = await publicClient.getContractEvents({
+        address: CHANNEL_ADDRESS,
+        abi: CHANNEL_ABI,
+        eventName: 'ChannelClosed',
+        fromBlock: start,
+        toBlock: end,
+      });
+    } catch {
+      // Skip a window the RPC rejects rather than failing the whole feed.
+      continue;
+    }
+    for (const log of logs) {
+      settlements.push({
+        cumulativeAmount: log.args.cumulativeAmount ?? 0n,
+        refund: log.args.refund ?? 0n,
+        txHash: log.transactionHash ?? '',
+        blockNumber: log.blockNumber ?? 0n,
+        observedAt: Date.now(),
+      });
+    }
+  }
+  return settlements;
 }
 
 /**
