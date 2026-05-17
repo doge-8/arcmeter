@@ -27,6 +27,7 @@ recovery_file.dat
 
 # --- 个人笔记，不提交 ---
 NOTES.zh.md
+EXPLAINER.zh.md
 
 # --- os / editor ---
 .DS_Store
