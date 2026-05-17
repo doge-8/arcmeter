@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "device": "node simulator/device.js",
+    "modbus-meter": "node simulator/modbus-meter.js",
     "metering": "node agent/metering.js",
     "provider": "node agent/provider.js"
   },
@@ -15,6 +16,7 @@
   "dependencies": {
     "@circle-fin/developer-controlled-wallets": "^10.3.1",
     "dotenv": "^16.4.5",
+    "modbus-serial": "^8.0.25",
     "mqtt": "^5.10.1",
     "viem": "^2.21.45"
   },

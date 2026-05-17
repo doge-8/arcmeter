@@ -305,14 +305,111 @@ its own wallet from an API call, with no key handling by a person.
 > channel today still signs with local keys. DCW is optional: skip the two
 > scripts and ArcMeter runs unchanged.
 
+## Industrial Telemetry over Modbus TCP
+
+Phases 1–2 used a mock device publishing JSON over MQTT. Real industrial
+equipment doesn't — it exposes readings through fieldbus protocols. Phase 3
+replaces the mock with **Modbus TCP**, the most common protocol for industrial
+meters and PLCs.
+
+- `simulator/modbus-meter.js` runs a **Modbus TCP server** modelling an
+  industrial power meter. It keeps a monotonically increasing kWh counter in
+  holding registers — stored as a 32-bit fixed-point integer (watt-hours) split
+  across two 16-bit registers, exactly how a real meter exposes a wide value.
+- The metering agent gains a **Modbus client mode**: it polls that register
+  once a second instead of subscribing to MQTT.
+
+The data source is selectable, so the Phase 1/2 path is never broken:
+
+```bash
+USAGE_SOURCE=modbus  node agent/metering.js   # Phase 3: poll the Modbus meter
+USAGE_SOURCE=mqtt    node agent/metering.js   # Phase 1/2: subscribe to MQTT
+```
+
+Whichever source is used, the agent re-publishes readings to MQTT — so the
+**dashboard is unchanged** and works identically against Modbus telemetry.
+
+```
+modbus-meter.js  ──Modbus TCP──▶  metering.js  ──MQTT──▶  dashboard
+(industrial meter)  poll register  (Modbus client +        (unchanged)
+                                    re-broadcast)
+```
+
+## Gas in USDC — no Paymaster needed
+
+A common Phase-3 goal for an on-chain payments app is integrating a paymaster
+(e.g. Circle Paymaster) so machines can pay gas in USDC instead of a separate
+native token. **On Arc this is unnecessary by design**: per
+[Arc's gas documentation](https://docs.arc.io/arc/references/gas-and-fees),
+USDC *is* Arc's native gas-accounting token. Transactions are paid for in USDC
+directly.
+
+So the "machine holds only USDC" story is already closed at the protocol
+level — a machine on Arc never needs a second token for gas, and an ERC-4337
+paymaster would add complexity without adding capability. (Circle Paymaster's
+documented networks are Arbitrum, Base, Ethereum, Optimism, Polygon and
+others — chains where the native gas token is *not* USDC; Arc is not among
+them, and does not need to be.)
+
+## Alignment with ERC-8183
+
+[ERC-8183 (Agentic Commerce)](https://eips.ethereum.org/EIPS/eip-8183),
+proposed in early 2026, standardizes trustless commerce between autonomous
+agents as a **Job** primitive: escrowed budget, a defined lifecycle, and
+on-chain settlement. ArcMeter predates wiring to that interface, but its
+settlement model maps onto it closely — and where it differs, the difference
+is intentional.
+
+**Role mapping**
+
+| ERC-8183 role | ArcMeter equivalent |
+|---|---|
+| Client (funds the job) | **Consumer** machine — escrows USDC into the channel |
+| Provider (does the work, gets paid) | **Provider** — the resource supplier redeeming vouchers |
+| Evaluator (attests completion) | *No separate evaluator* — see gaps below |
+
+**Lifecycle mapping**
+
+| ERC-8183 state | ArcMeter equivalent |
+|---|---|
+| `Open` — created, not funded | Channel contract deployed |
+| `Funded` — budget escrowed | `constructor` pulls USDC escrow; channel open |
+| `Submitted` — provider submits work | Each signed voucher is an off-chain "submission" of cumulative work done |
+| `Completed` — escrow released to provider | `close()` — pays the provider, refunds the remainder |
+| `Rejected` / `Expired` — refund to client | `reclaim()` — after `expiry`, full deposit returns to the consumer |
+
+**Honest gaps — where ArcMeter is *not* ERC-8183 compliant**
+
+ArcMeter is not an ERC-8183 implementation, and does not claim to be:
+
+1. **No evaluator role.** ERC-8183 separates the party that *does* the work
+   from a third party that *attests* it. ArcMeter has only two parties: the
+   consumer's signature on a voucher both authorizes and "attests" the amount.
+   This fits a metered-utility relationship (the meter reading is the
+   attestation) but does not satisfy ERC-8183's three-role model.
+2. **Streaming vs. discrete jobs.** ERC-8183 models one job with one
+   deliverable. ArcMeter models a *continuous* metered relationship — thousands
+   of cumulative vouchers, one settlement. It is closer to a streaming payment
+   channel than to a discrete job.
+3. **No `IERC8183` interface.** ArcMeter does not implement `createJob`,
+   `submit`, `complete`, etc. The mapping above is conceptual.
+
+Adopting the ERC-8183 interface — and adding a real evaluator (e.g. the
+trusted metering hardware from the Trust Model section) — is a natural future
+direction, not a current claim.
+
 ## Roadmap
 
-- **Phase 2 — ✅ done.** React real-time dashboard (live usage curve, channel
-  balance, settlement feed) and Circle DCW machine-wallet provisioning.
-- **Phase 3** — Replace simulated MQTT telemetry with a real Modbus TCP / OPC-UA
-  source. Integrate Circle Paymaster so machines pay gas in USDC. Wire the
-  agents fully onto DCW signing. Map the settlement flow onto Arc's ERC-8183
-  agentic-economic-flow standard.
+- **Phase 1 — ✅ done.** PaymentChannel contract, agents, deployed and verified
+  on Arc Testnet.
+- **Phase 2 — ✅ done.** React real-time dashboard and Circle DCW machine-wallet
+  provisioning.
+- **Phase 3 — ✅ done.** Modbus TCP industrial telemetry (replacing mock MQTT);
+  gas-in-USDC confirmed native to Arc (no paymaster needed); ERC-8183 alignment
+  documented above.
+- **Beyond** — Implement the `IERC8183` interface with a real evaluator role;
+  trusted metering hardware (see Trust Model); wire the agents fully onto Circle
+  DCW signing.
 
 ## Project Layout
 
@@ -323,13 +420,17 @@ arcmeter/
 │   ├── test/PaymentChannel.t.sol   # 8 tests, all green
 │   ├── test/MockERC20.sol          # test-only USDC stand-in
 │   └── script/Deploy.s.sol
-├── simulator/device.js     # MQTT industrial-device simulator
+├── simulator/
+│   ├── device.js          # MQTT industrial-device simulator (Phase 1/2)
+│   └── modbus-meter.js    # Modbus TCP industrial meter (Phase 3)
 ├── agent/
 │   ├── metering.js         # consumer: accumulate usage, sign vouchers
 │   ├── provider.js         # provider: redeem voucher via close()
 │   ├── setup-entity-secret.js  # one-time: register the Circle DCW entity secret
 │   ├── provision-wallets.js    # create machine wallets via Circle DCW
-│   └── lib/voucher.js      # voucher signing / verification
+│   └── lib/
+│       ├── voucher.js     # voucher signing / verification
+│       └── modbus.js      # Modbus TCP client (poll the meter)
 ├── dashboard/              # Phase 2: React + Vite real-time dashboard
 │   └── src/
 │       ├── components/     # UsageChart / ChannelStatus / SettlementFeed
