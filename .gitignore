@@ -33,3 +33,8 @@ EXPLAINER.zh.md
 .DS_Store
 .idea/
 .vscode/
+
+# --- 内部开发文档，不提交 ---
+BUILD.md
+BUILD-PHASE2.md
+BUILD-PHASE3.md
