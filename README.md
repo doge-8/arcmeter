@@ -187,6 +187,6 @@ arcmeter/
 ## Author
 
 Built as a portfolio piece bridging industrial automation and on-chain
-machine payments. — [LinkedIn](https://linkedin.com/in/your-handle)
+machine payments. — [LinkedIn](https://www.linkedin.com/in/pin-yue-b34170244/)
 
 _License: MIT_
