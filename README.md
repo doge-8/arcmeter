@@ -279,14 +279,40 @@ With `anvil`, the device simulator and the metering agent running (see
 **Run Locally**), the usage curve animates live; run the provider agent and a
 row appears in the Settlement Feed.
 
+## Machine Wallets via Circle DCW
+
+A truly autonomous machine should not have a human paste a private key into a
+`.env` file. ArcMeter provisions its machine wallets **programmatically** with
+[Circle Developer-Controlled Wallets](https://developers.circle.com/w3s/programmable-wallets)
+(DCW) — Circle custodies the keys, and an *entity secret* authorizes
+operations.
+
+```bash
+# one-time: register the entity secret with Circle
+node agent/setup-entity-secret.js
+# provision a consumer-machine and a provider-machine wallet on Arc Testnet
+node agent/provision-wallets.js
+```
+
+`provision-wallets.js` creates a wallet set and two EOA wallets
+(`consumer-machine`, `provider-machine`) on `ARC-TESTNET`, and prints their
+addresses. This is the agentic-economy piece: a new machine coming online gets
+its own wallet from an API call, with no key handling by a person.
+
+> **Scope.** Phase 2 provisions the wallets. Signing vouchers and sending
+> `close()` *from* DCW wallets goes through Circle's signing APIs (the keys
+> live with Circle) — wiring the agents fully onto DCW is left for later; the
+> channel today still signs with local keys. DCW is optional: skip the two
+> scripts and ArcMeter runs unchanged.
+
 ## Roadmap
 
-- **Phase 2 — ✅ done.** React real-time dashboard: live usage curve, channel
-  balance, settlement event stream. _Circle Developer-Controlled Wallets
-  integration is scaffolded but pending a Circle sandbox API key — see below._
+- **Phase 2 — ✅ done.** React real-time dashboard (live usage curve, channel
+  balance, settlement feed) and Circle DCW machine-wallet provisioning.
 - **Phase 3** — Replace simulated MQTT telemetry with a real Modbus TCP / OPC-UA
-  source. Integrate Circle Paymaster so machines pay gas in USDC. Map the
-  settlement flow onto Arc's ERC-8183 agentic-economic-flow standard.
+  source. Integrate Circle Paymaster so machines pay gas in USDC. Wire the
+  agents fully onto DCW signing. Map the settlement flow onto Arc's ERC-8183
+  agentic-economic-flow standard.
 
 ## Project Layout
 
@@ -301,6 +327,8 @@ arcmeter/
 ├── agent/
 │   ├── metering.js         # consumer: accumulate usage, sign vouchers
 │   ├── provider.js         # provider: redeem voucher via close()
+│   ├── setup-entity-secret.js  # one-time: register the Circle DCW entity secret
+│   ├── provision-wallets.js    # create machine wallets via Circle DCW
 │   └── lib/voucher.js      # voucher signing / verification
 ├── dashboard/              # Phase 2: React + Vite real-time dashboard
 │   └── src/

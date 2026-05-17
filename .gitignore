@@ -21,6 +21,9 @@ contracts/broadcast/
 
 # --- runtime artifacts ---
 voucher.json
+# Circle DCW recovery file (sensitive — restores the entity secret)
+*recovery*.dat
+recovery_file.dat
 
 # --- 个人笔记，不提交 ---
 NOTES.zh.md

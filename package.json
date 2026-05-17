@@ -13,6 +13,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@circle-fin/developer-controlled-wallets": "^10.3.1",
     "dotenv": "^16.4.5",
     "mqtt": "^5.10.1",
     "viem": "^2.21.45"
