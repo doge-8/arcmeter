@@ -1,0 +1,21 @@
+{
+  "name": "arcmeter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "M2M USDC nanopayments for industrial machines, settled on Arc via one-way payment channels.",
+  "type": "module",
+  "scripts": {
+    "device": "node simulator/device.js",
+    "metering": "node agent/metering.js",
+    "provider": "node agent/provider.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "mqtt": "^5.10.1",
+    "viem": "^2.21.45"
+  },
+  "license": "MIT"
+}

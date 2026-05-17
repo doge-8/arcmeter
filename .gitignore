@@ -1,0 +1,24 @@
+# --- secrets ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# --- node ---
+node_modules/
+npm-debug.log*
+
+# --- foundry ---
+contracts/lib/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# --- runtime artifacts ---
+voucher.json
+
+# --- os / editor ---
+.DS_Store
+.idea/
+.vscode/
