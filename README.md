@@ -141,22 +141,40 @@ testing only, never funded keys.
 
 ## Deployed on Arc Testnet
 
-> _Phase 1 deliverable — to be filled in after deployment._
+ArcMeter is live on Arc Testnet (chain ID `5042002`). The contract was funded
+with a real 5 USDC escrow, metered off-chain, and settled with a real on-chain
+`close()` — provider paid, consumer refunded, all verifiable on the explorer.
 
 | | |
 |---|---|
-| PaymentChannel | `0x…` |
-| USDC (Arc Testnet) | `0x…` _(see docs.arc.network)_ |
-| Explorer | `https://…` |
+| PaymentChannel | [`0x3eB32beb08A1Ea6c17a883dcfA08F9A801984CA3`](https://testnet.arcscan.app/address/0x3eB32beb08A1Ea6c17a883dcfA08F9A801984CA3) |
+| USDC (Arc Testnet) | [`0x3600…0000`](https://testnet.arcscan.app/address/0x3600000000000000000000000000000000000000) — Arc's native USDC ERC-20 interface, 6 decimals |
+| Deploy tx | [`0x3d32fc…ff442`](https://testnet.arcscan.app/tx/0x3d32fcb943dac537ee3c675cfba43e758a0239676b3fd6033e243945e28ff442) |
+| Settlement tx (`close()`) | [`0x88838d…99691`](https://testnet.arcscan.app/tx/0x88838d83037e537150d041f6ca0e6a8b71bf77d861fc408e25d866c49c999691) — settled in ~2.8 s |
 
-Deploy with the consumer's funded testnet key:
+On Arc, USDC is the native asset *and* the gas token. The contract uses the
+optional ERC-20 interface at `0x3600…0000` for `approve` / `transferFrom`,
+so no separate token deployment is needed.
+
+### Deploying your own
 
 ```bash
 cd contracts
-PRIVATE_KEY=… USDC_ADDRESS=… PROVIDER_ADDRESS=… \
-DEPOSIT_AMOUNT=… CHANNEL_DURATION=… \
-forge script script/Deploy.s.sol --rpc-url $RPC_URL --broadcast
+# 1. consumer approves the escrow to the channel's predicted address
+cast send $USDC_ADDRESS 'approve(address,uint256)' $PREDICTED_CHANNEL $DEPOSIT \
+  --rpc-url $RPC_URL --private-key $CONSUMER_PK
+# 2. deploy the channel
+forge create src/PaymentChannel.sol:PaymentChannel \
+  --rpc-url $RPC_URL --private-key $CONSUMER_PK --broadcast --gas-limit 3000000 \
+  --constructor-args $USDC_ADDRESS $PROVIDER_ADDRESS $DEPOSIT $CHANNEL_DURATION
 ```
+
+> **Note on Arc system contracts.** Arc's native USDC routes transfers through
+> a blocklist precompile (`0x1800…0001`). `forge script`'s local simulation
+> cannot emulate that precompile and will revert during the dry run, so deploy
+> with `cast` / `forge create` (which submit directly to the node) and pass an
+> explicit `--gas-limit` to skip local gas estimation. On the real network the
+> transfer executes fine — as the deploy and settlement txs above confirm.
 
 ## Dashboard
 
