@@ -128,15 +128,15 @@ real exposure is a consumer **under-reporting** its own usage — which is the
 classic weakness of any metering system, on-chain or not (tampered utility
 meters are a real-world example).
 
-Closing that gap means making the data source itself trustworthy — out of scope
-for Phase 1/2 by design, and the motivation for Phase 3:
+Closing that gap means making the data source itself trustworthy — a deliberate
+boundary, and the direction for hardening the metering layer:
 
 - **Trusted metering hardware** — a secure metering chip signs readings with a
   hardware key the device host cannot access.
 - **Dual-signed vouchers** — require the provider to co-sign, so it must
   independently agree on the measured usage.
-- **Real industrial protocols** — replacing the simulated device with a Modbus
-  TCP / OPC-UA source (see Roadmap).
+- **Real industrial protocols** — sourcing telemetry from a Modbus TCP / OPC-UA
+  meter rather than a mock device (ArcMeter already supports Modbus TCP — see below).
 
 Being explicit about this boundary is the point: ArcMeter solves on-chain
 settlement honestly, rather than pretending one contract secures the whole
@@ -299,18 +299,18 @@ node agent/provision-wallets.js
 addresses. This is the agentic-economy piece: a new machine coming online gets
 its own wallet from an API call, with no key handling by a person.
 
-> **Scope.** Phase 2 provisions the wallets. Signing vouchers and sending
-> `close()` *from* DCW wallets goes through Circle's signing APIs (the keys
-> live with Circle) — wiring the agents fully onto DCW is left for later; the
-> channel today still signs with local keys. DCW is optional: skip the two
+> **Scope.** ArcMeter provisions the wallets via DCW. Signing vouchers and
+> sending `close()` *from* DCW wallets goes through Circle's signing APIs (the
+> keys live with Circle) — wiring the agents fully onto DCW is left for later;
+> the channel today still signs with local keys. DCW is optional: skip the two
 > scripts and ArcMeter runs unchanged.
 
 ## Industrial Telemetry over Modbus TCP
 
-Phases 1–2 used a mock device publishing JSON over MQTT. Real industrial
-equipment doesn't — it exposes readings through fieldbus protocols. Phase 3
-replaces the mock with **Modbus TCP**, the most common protocol for industrial
-meters and PLCs.
+A mock device publishing JSON over MQTT is fine for a demo, but real industrial
+equipment doesn't work that way — it exposes readings through fieldbus
+protocols. ArcMeter supports **Modbus TCP**, the most common protocol for
+industrial meters and PLCs, as a first-class telemetry source.
 
 - `simulator/modbus-meter.js` runs a **Modbus TCP server** modelling an
   industrial power meter. It keeps a monotonically increasing kWh counter in
@@ -319,11 +319,11 @@ meters and PLCs.
 - The metering agent gains a **Modbus client mode**: it polls that register
   once a second instead of subscribing to MQTT.
 
-The data source is selectable, so the Phase 1/2 path is never broken:
+The data source is selectable:
 
 ```bash
-USAGE_SOURCE=modbus  node agent/metering.js   # Phase 3: poll the Modbus meter
-USAGE_SOURCE=mqtt    node agent/metering.js   # Phase 1/2: subscribe to MQTT
+USAGE_SOURCE=modbus  node agent/metering.js   # poll the Modbus TCP meter
+USAGE_SOURCE=mqtt    node agent/metering.js   # subscribe to the MQTT device
 ```
 
 Whichever source is used, the agent re-publishes readings to MQTT — so the
@@ -337,7 +337,7 @@ modbus-meter.js  ──Modbus TCP──▶  metering.js  ──MQTT──▶  da
 
 ## Gas in USDC — no Paymaster needed
 
-A common Phase-3 goal for an on-chain payments app is integrating a paymaster
+A common goal for an on-chain payments app is integrating a paymaster
 (e.g. Circle Paymaster) so machines can pay gas in USDC instead of a separate
 native token. **On Arc this is unnecessary by design**: per
 [Arc's gas documentation](https://docs.arc.io/arc/references/gas-and-fees),
@@ -400,16 +400,16 @@ direction, not a current claim.
 
 ## Roadmap
 
-- **Phase 1 — ✅ done.** PaymentChannel contract, agents, deployed and verified
-  on Arc Testnet.
-- **Phase 2 — ✅ done.** React real-time dashboard and Circle DCW machine-wallet
-  provisioning.
-- **Phase 3 — ✅ done.** Modbus TCP industrial telemetry (replacing mock MQTT);
-  gas-in-USDC confirmed native to Arc (no paymaster needed); ERC-8183 alignment
-  documented above.
-- **Beyond** — Implement the `IERC8183` interface with a real evaluator role;
-  trusted metering hardware (see Trust Model); wire the agents fully onto Circle
-  DCW signing.
+ArcMeter today is a complete, deployed system — payment-channel contract,
+off-chain agents, real-time dashboard, Modbus TCP telemetry, and a live Arc
+Testnet deployment. Natural directions from here:
+
+- **Implement the `IERC8183` interface** with a real evaluator role, so metered
+  settlement plugs into the agentic-commerce standard directly.
+- **Trusted metering hardware** — close the metering-layer trust gap with
+  hardware-signed readings (see Trust Model).
+- **Full Circle DCW signing** — wire the agents to sign vouchers and submit
+  `close()` directly from DCW-custodied wallets.
 
 ## Project Layout
 
@@ -421,8 +421,8 @@ arcmeter/
 │   ├── test/MockERC20.sol          # test-only USDC stand-in
 │   └── script/Deploy.s.sol
 ├── simulator/
-│   ├── device.js          # MQTT industrial-device simulator (Phase 1/2)
-│   └── modbus-meter.js    # Modbus TCP industrial meter (Phase 3)
+│   ├── device.js          # MQTT industrial-device simulator
+│   └── modbus-meter.js    # Modbus TCP industrial meter
 ├── agent/
 │   ├── metering.js         # consumer: accumulate usage, sign vouchers
 │   ├── provider.js         # provider: redeem voucher via close()
@@ -431,7 +431,7 @@ arcmeter/
 │   └── lib/
 │       ├── voucher.js     # voucher signing / verification
 │       └── modbus.js      # Modbus TCP client (poll the meter)
-├── dashboard/              # Phase 2: React + Vite real-time dashboard
+├── dashboard/              # React + Vite real-time dashboard
 │   └── src/
 │       ├── components/     # UsageChart / ChannelStatus / SettlementFeed
 │       └── lib/            # mqtt (ws) + chain (viem) clients
