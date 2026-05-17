@@ -158,11 +158,54 @@ DEPOSIT_AMOUNT=… CHANNEL_DURATION=… \
 forge script script/Deploy.s.sol --rpc-url $RPC_URL --broadcast
 ```
 
+## Dashboard
+
+The command-line pipeline above is the engine; the dashboard makes it
+*visible*. It is a single-page React app that renders the whole payment flow
+in real time — built so the nanopayments story can be seen at a glance.
+
+![ArcMeter dashboard](dashboard/screenshot.png)
+
+Three panels:
+
+- **Live Power Usage** — cumulative kWh, plotted from the device's MQTT
+  telemetry as it arrives.
+- **Payment Channel** — escrowed / settled / remaining USDC read straight from
+  the contract, plus the headline metric: **N off-chain vouchers signed (0 gas)
+  vs the on-chain settlement count**. That contrast *is* nanopayments.
+- **Settlement Feed** — every `ChannelClosed` event, with settled amount,
+  refund and tx hash, surfaced live via `watchContractEvent`.
+
+Data flows in over two channels: usage and meter state arrive over
+MQTT-over-WebSocket; channel balance and settlement events are read from the
+chain with viem.
+
+### Run the Dashboard
+
+The dashboard subscribes to the **same MQTT broker** the device simulator
+publishes to. Browsers cannot speak MQTT over raw TCP — it connects over
+WebSocket (`ws://broker.emqx.io:8083/mqtt`), the same emqx broker the simulator
+reaches on TCP 1883. (Alternatively, run a local Mosquitto with a
+`listener 9001` / `protocol websockets` block.)
+
+```bash
+cd dashboard
+npm install
+cp .env.example .env
+# edit dashboard/.env: set VITE_CHANNEL_ADDRESS / VITE_USDC_ADDRESS from the
+# deploy step, and keep VITE_TOPIC_PREFIX matching the root .env's MQTT_TOPIC.
+npm run dev          # opens http://localhost:5173
+```
+
+With `anvil`, the device simulator and the metering agent running (see
+**Run Locally**), the usage curve animates live; run the provider agent and a
+row appears in the Settlement Feed.
+
 ## Roadmap
 
-- **Phase 2** — React real-time dashboard: live usage curve, channel balance,
-  settlement event stream. Integrate Circle Developer-Controlled Wallets so each
-  machine provisions its own wallet programmatically.
+- **Phase 2 — ✅ done.** React real-time dashboard: live usage curve, channel
+  balance, settlement event stream. _Circle Developer-Controlled Wallets
+  integration is scaffolded but pending a Circle sandbox API key — see below._
 - **Phase 3** — Replace simulated MQTT telemetry with a real Modbus TCP / OPC-UA
   source. Integrate Circle Paymaster so machines pay gas in USDC. Map the
   settlement flow onto Arc's ERC-8183 agentic-economic-flow standard.
@@ -181,6 +224,10 @@ arcmeter/
 │   ├── metering.js         # consumer: accumulate usage, sign vouchers
 │   ├── provider.js         # provider: redeem voucher via close()
 │   └── lib/voucher.js      # voucher signing / verification
+├── dashboard/              # Phase 2: React + Vite real-time dashboard
+│   └── src/
+│       ├── components/     # UsageChart / ChannelStatus / SettlementFeed
+│       └── lib/            # mqtt (ws) + chain (viem) clients
 └── .env.example
 ```
 

@@ -6,8 +6,11 @@
 // Telemetry shape:  { ts: <epoch ms>, kWh: <consumed this tick> }
 // Topic:            arcmeter/device-01/usage
 
+import 'dotenv/config';
 import mqtt from 'mqtt';
 
+// Broker and topic are read from .env so the device, metering agent and
+// dashboard can all be pointed at the same broker/topic prefix.
 const BROKER = process.env.MQTT_BROKER ?? 'mqtt://broker.emqx.io:1883';
 const TOPIC = process.env.MQTT_TOPIC ?? 'arcmeter/device-01/usage';
 const TICK_MS = 1000;

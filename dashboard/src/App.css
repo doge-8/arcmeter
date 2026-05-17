@@ -1,0 +1,248 @@
+/* dashboard/src/App.css — ArcMeter dashboard, dark minimal */
+
+.app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+/* --- header --- */
+.app-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.app-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.tagline {
+  margin: 4px 0 0;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #1e293b;
+  white-space: nowrap;
+}
+.conn .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.conn-up {
+  color: #4ade80;
+}
+.conn-up .dot {
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade80;
+}
+.conn-down {
+  color: #64748b;
+}
+.conn-down .dot {
+  background: #64748b;
+}
+
+/* --- layout --- */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.grid > .panel:first-child {
+  grid-column: 1 / -1; /* usage chart spans full width */
+}
+
+/* --- panel --- */
+.panel {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 14px;
+  padding: 20px;
+}
+.panel-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.panel-sub {
+  margin: 3px 0 16px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 140px;
+  color: #475569;
+  font-size: 13px;
+}
+.chart-wrap {
+  min-height: 240px;
+}
+
+/* --- channel status cards --- */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #0b1220;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 14px;
+}
+.card-label {
+  font-size: 11px;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.card-value {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.card-unit {
+  font-size: 11px;
+  color: #475569;
+}
+
+/* --- nanopayments headline --- */
+.nano {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  margin-top: 16px;
+  padding: 16px;
+  background: #0b1220;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+}
+.nano-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.nano-num {
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.nano-label {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.nano-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.nano-tag-free {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.12);
+}
+.nano-tag-chain {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+}
+.nano-vs {
+  font-size: 12px;
+  color: #475569;
+  font-weight: 600;
+}
+
+/* --- settlement feed --- */
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.feed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #0b1220;
+  border: 1px solid #1e293b;
+  border-left: 3px solid #4ade80;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.feed-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.feed-amount {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.feed-meta {
+  font-size: 11px;
+  color: #64748b;
+}
+.feed-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.feed-block {
+  font-size: 11px;
+  color: #64748b;
+}
+.feed-hash {
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #38bdf8;
+  text-decoration: none;
+}
+.feed-hash:hover {
+  text-decoration: underline;
+}
+
+/* --- footer --- */
+.app-footer {
+  margin-top: 28px;
+  text-align: center;
+  font-size: 11px;
+  color: #475569;
+}
+
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .grid > .panel:first-child {
+    grid-column: auto;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}

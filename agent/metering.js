@@ -22,6 +22,9 @@ const VOUCHER_PATH = join(__dirname, '..', 'voucher.json');
 
 const BROKER = process.env.MQTT_BROKER ?? 'mqtt://broker.emqx.io:1883';
 const TOPIC = process.env.MQTT_TOPIC ?? 'arcmeter/device-01/usage';
+// Status topic the dashboard subscribes to. Derived from the usage topic so
+// device, agent and dashboard stay on one topic prefix.
+const TOPIC_METER = TOPIC.replace(/\/usage$/, '/meter');
 
 const CHANNEL_ADDRESS = process.env.CHANNEL_ADDRESS;
 const CONSUMER_PRIVATE_KEY = process.env.CONSUMER_PRIVATE_KEY;
@@ -37,6 +40,7 @@ if (!CHANNEL_ADDRESS || !CONSUMER_PRIVATE_KEY) {
 
 const consumer = privateKeyToAccount(CONSUMER_PRIVATE_KEY);
 let totalKwh = 0;
+let voucherCount = 0;
 
 /** Converts cumulative kWh to a cumulative USDC amount in base units (6 dp). */
 function toUsdcBaseUnits(kWh) {
@@ -53,7 +57,8 @@ client.on('connect', () => {
   console.log(`[metering] connected to ${BROKER}`);
   console.log(`[metering] channel  ${CHANNEL_ADDRESS}`);
   console.log(`[metering] consumer ${consumer.address}`);
-  console.log(`[metering] tariff   ${RATE_USDC_PER_KWH} USDC/kWh\n`);
+  console.log(`[metering] tariff   ${RATE_USDC_PER_KWH} USDC/kWh`);
+  console.log(`[metering] meter -> "${TOPIC_METER}" (dashboard)\n`);
   client.subscribe(TOPIC, (err) => {
     if (err) {
       console.error('[metering] subscribe failed:', err.message);
@@ -89,12 +94,26 @@ client.on('message', async (_topic, payload) => {
     meta: { totalKwh: Number(totalKwh.toFixed(6)) },
   };
   writeFileSync(VOUCHER_PATH, JSON.stringify(voucher, null, 2));
+  voucherCount += 1;
 
   const usdcHuman = Number(cumulativeAmount) / Number(10n ** USDC_DECIMALS);
+
+  // Broadcast accumulated meter state for the dashboard to render. This is a
+  // pure status broadcast — it does not touch the signing or channel logic.
+  client.publish(
+    TOPIC_METER,
+    JSON.stringify({
+      totalKwh: Number(totalKwh.toFixed(6)),
+      cumulativeUSDC: usdcHuman,
+      voucherCount,
+      ts: Date.now(),
+    }),
+  );
+
   console.log(
     `[metering] kWh=${totalKwh.toFixed(6)}  ` +
       `due=${usdcHuman.toFixed(6)} USDC  ` +
-      `voucher signed (0 gas)`,
+      `voucher #${voucherCount} signed (0 gas)`,
   );
 });
 

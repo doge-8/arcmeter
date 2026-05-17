@@ -9,6 +9,10 @@
 node_modules/
 npm-debug.log*
 
+# --- dashboard build (Phase 2) ---
+dashboard/node_modules/
+dashboard/dist/
+
 # --- foundry ---
 contracts/lib/
 contracts/out/
