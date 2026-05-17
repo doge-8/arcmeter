@@ -19,7 +19,7 @@ import {
   type ChannelState,
   type SettlementEvent,
 } from './lib/chain';
-import { CHANNEL_ADDRESS, DEPLOY_BLOCK } from './config';
+import { CHANNEL_ADDRESS, DEPLOY_BLOCK, DEVICE_ID } from './config';
 import './App.css';
 
 /** Sliding-window size for the usage chart. */
@@ -125,9 +125,15 @@ export default function App() {
             M2M USDC nanopayments — metered usage settled on Arc
           </p>
         </div>
-        <div className={`conn ${mqttUp ? 'conn-up' : 'conn-down'}`}>
-          <span className="dot" />
-          {mqttUp ? 'telemetry live' : 'telemetry offline'}
+        <div className="header-badges">
+          <div className="device-badge" title="Metered device (telemetry topic)">
+            <span className="device-dot" />
+            {DEVICE_ID}
+          </div>
+          <div className={`conn ${mqttUp ? 'conn-up' : 'conn-down'}`}>
+            <span className="dot" />
+            {mqttUp ? 'telemetry live' : 'telemetry offline'}
+          </div>
         </div>
       </header>
 

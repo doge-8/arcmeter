@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { DEVICE_ID } from '../config';
 
 export interface UsagePoint {
   /** wall-clock label, e.g. "14:32:05" */
@@ -28,7 +29,7 @@ export function UsageChart({ data }: Props) {
   return (
     <section className="panel">
       <h2 className="panel-title">Live Power Usage</h2>
-      <p className="panel-sub">Cumulative kWh metered from device-01 telemetry</p>
+      <p className="panel-sub">Cumulative kWh metered from {DEVICE_ID} telemetry</p>
       <div className="chart-wrap">
         {data.length === 0 ? (
           <div className="empty">waiting for telemetry…</div>

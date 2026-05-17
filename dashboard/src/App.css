@@ -26,6 +26,33 @@
   font-size: 14px;
 }
 
+.header-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.device-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #1e293b;
+  background: #0f172a;
+  color: #cbd5e1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+}
+.device-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #38bdf8;
+}
+
 .conn {
   display: inline-flex;
   align-items: center;
@@ -94,6 +121,39 @@
 }
 .chart-wrap {
   min-height: 240px;
+}
+
+/* --- channel parties (wallet addresses) --- */
+.parties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.party {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  background: #0b1220;
+  border: 1px solid #1e293b;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.party-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+.party-addr {
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #38bdf8;
+  text-decoration: none;
+}
+.party-addr:hover {
+  text-decoration: underline;
 }
 
 /* --- channel status cards --- */

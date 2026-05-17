@@ -5,6 +5,30 @@
 // transactions actually happened.
 
 import { formatUsdc, type ChannelState } from '../lib/chain';
+import { addressExplorerLink } from '../config';
+
+/** Shortens an address for display: 0x1234…abcd. */
+function shortAddr(addr: string): string {
+  return addr.length > 12 ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : addr;
+}
+
+/** One labelled wallet-address row, linking to the explorer when available. */
+function PartyRow({ label, address }: { label: string; address?: string }) {
+  if (!address) return null;
+  const link = addressExplorerLink(address);
+  return (
+    <div className="party">
+      <span className="party-label">{label}</span>
+      {link ? (
+        <a className="party-addr" href={link} target="_blank" rel="noreferrer">
+          {shortAddr(address)}
+        </a>
+      ) : (
+        <span className="party-addr">{shortAddr(address)}</span>
+      )}
+    </div>
+  );
+}
 
 interface Props {
   /** On-chain channel state, or null while still loading. */
@@ -48,6 +72,12 @@ export function ChannelStatus({
               : 'channel open — escrow live'
             : 'reading channel…'}
       </p>
+
+      {/* The two machines this channel binds — their real on-chain identity. */}
+      <div className="parties">
+        <PartyRow label="Consumer" address={channel?.consumer} />
+        <PartyRow label="Provider" address={channel?.provider} />
+      </div>
 
       <div className="cards">
         <div className="card">

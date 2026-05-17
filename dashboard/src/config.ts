@@ -29,6 +29,13 @@ export const MQTT_WS_URL: string =
 export const TOPIC_PREFIX: string =
   import.meta.env.VITE_TOPIC_PREFIX ?? 'arcmeter/device-01';
 
+/**
+ * Human-readable device label — the last segment of the topic prefix.
+ * e.g. "arcmeter/device-01" -> "device-01". A readable nickname only; the
+ * machine's real on-chain identity is its wallet address.
+ */
+export const DEVICE_ID: string = TOPIC_PREFIX.split('/').pop() || TOPIC_PREFIX;
+
 /** Telemetry topic the simulated device publishes raw usage ticks to. */
 export const TOPIC_USAGE = `${TOPIC_PREFIX}/usage`;
 
@@ -54,4 +61,10 @@ export const USDC_DECIMALS = 6;
 export function txExplorerLink(hash: string): string | null {
   if (!EXPLORER_URL) return null;
   return `${EXPLORER_URL.replace(/\/$/, '')}/tx/${hash}`;
+}
+
+/** Builds an explorer link for an address, or returns null if no explorer set. */
+export function addressExplorerLink(address: string): string | null {
+  if (!EXPLORER_URL) return null;
+  return `${EXPLORER_URL.replace(/\/$/, '')}/address/${address}`;
 }
